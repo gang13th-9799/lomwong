@@ -56,7 +56,10 @@ let online = null, cloudBook = null;
 if (window.LW_DB && !app_) {
   let table = store.get('lw-table');
   if (!table) store.set('lw-table', (table = rand(20)));
-  online = createOnline(window.LW_DB, table);
+  let secret = store.get('lw-secret');
+  if (!secret) store.set('lw-secret', (secret = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))))));
+  online = createOnline(window.LW_DB, table, secret);
+  online.lost(stepDown);
 }
 const bridge = app_ || online?.bridge;
 const loadCloudBook = () => (cloudBook ||= online.loadBook().then((text) => {
@@ -172,9 +175,76 @@ function schedule() {
 
 // ---------- แอป Android: โต๊ะทั้งหมดอยู่ในแอป เพื่อนต่อเข้ามาทาง Wi-Fi ----------
 let hub = null;
+// ---------- กันโต๊ะหาย: เครื่องเปิดโต๊ะจดโต๊ะไว้ เปิดใหม่กู้ได้ และออนไลน์เพื่อนรับช่วงได้ ----------
+const KEEP_MS = 6 * 3600 * 1000;
+const json = (k) => { try { return JSON.parse(store.get(k)); } catch { return null; } };
+let saveTimer = null;
+function keepSoon() { saveTimer ||= setTimeout(keepNow, 700); }
+function keepNow() {
+  clearTimeout(saveTimer); saveTimer = null;
+  if (!hub) return;
+  const rooms = hub.snapshot();
+  store.set('lw-tables', JSON.stringify({ at: Date.now(), rooms }));
+  if (online) for (const r of rooms) online.save(r.code, r.data);
+}
+window.addEventListener('pagehide', keepNow);
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepNow(); });
+async function resume() {
+  const me = json('lw-resume'), kept = json('lw-tables');
+  const invite = new URLSearchParams(location.search).get('r');
+  if (!me || !bridge || Date.now() - me.at > KEEP_MS || (invite && invite !== me.code)) return;
+  const table = kept?.rooms.find((r) => r.code === me.code);
+  if (online && me.guest) return void (connect(me.args));
+  if (!table) return;
+  if (online) {
+    if (await online.takenBy(me.code).catch(() => null)) return void connect(me.args); // เพื่อนรับโต๊ะไปแล้ว กลับเข้าเป็นผู้เล่น
+    await loadCloudBook();
+  }
+  if (joinArgs || local) return;
+  hostHub();
+  try { hub.restore(table.data); } catch { return store.set('lw-resume', ''); } // โต๊ะจากเกมรุ่นเก่ากู้ไม่ได้
+  if (online) online.bridge.claim(me.code).catch(() => {});
+  publish();
+  connect(me.args);
+}
+function stepDown(code) {
+  if (!hub?.has(code)) return;
+  hub.drop(code);
+  keepNow();
+  if (joinArgs?.room === code) { toast('เพื่อนรับโต๊ะไปแล้ว กำลังเข้าเป็นผู้เล่น'); const args = joinArgs, sock = ws; ws = null; sock?.close(); connect(args); }
+}
+// เครื่องเพื่อน: เจ้าของโต๊ะเงียบ คนถัดไปรับช่วงได้ ถ้ายังไม่กดอีกครึ่งนาที ใครก็กดได้
+let lostAt = 0, taking = false;
+function canTake() {
+  if (!online || !st || !lostAt || hub?.has(st.code) || json('lw-seat')?.code !== st.code) return false;
+  const next = st.players.find((p) => !p.bot && p.online && p.id !== st.host);
+  return next?.id === st.me || Date.now() - lostAt > 30000;
+}
+async function takeOver() {
+  if (taking) return;
+  taking = true;
+  const { code } = st, args = { ...joinArgs, room: code };
+  try {
+    const data = await online.fetchCopy(code, json('lw-seat').key);
+    await loadCloudBook();
+    const sock = ws; ws = null; sock?.close();
+    hostHub();
+    hub.restore(data, st.me);
+    await online.bridge.claim(code);
+    lostAt = 0;
+    keepNow(); publish(); connect(args);
+  } catch { toast('ยังรับโต๊ะไม่ได้ ลองอีกครั้ง'); if (!ws && joinArgs) connect(joinArgs); }
+  taking = false;
+  draw();
+}
+function lostBar() {
+  if (!online || !st || !lostAt) return null;
+  return h('div', { class: 'lostbar', role: 'alert' }, h('span', null, 'คนเปิดโต๊ะหลุด กำลังรอ'),
+    canTake() ? h('button', { class: 'go takeover', onclick: takeOver }, 'รับเป็นเจ้าของโต๊ะ') : null);
+}
 function hostHub() {
   if (hub) return hub;
-  hub = createHub(book);
+  hub = createHub(book, keepSoon);
   const guests = new Map();
   window.lwNet = {
     open: (id) => guests.set(id, hub.connect((m) => bridge.send(id, JSON.stringify(m)))),
@@ -208,24 +278,31 @@ function localSocket() {
 function connect(args) {
   joinArgs = args;
   // ออนไลน์: โต๊ะใหม่ หรือโต๊ะที่เครื่องนี้เปิดเอง = เป็นตัวกลาง นอกนั้นเข้าโต๊ะเพื่อน
-  const own = online && (!args.room || hub?.list().some((r) => r.code === String(args.room)));
+  const own = online && (!args.room || hub?.has(args.room));
   if (own && !hub) { loadCloudBook().then(() => { if (joinArgs === args) { hostHub(); connect(args); } }); return; }
   ws = app_ || own ? localSocket() : online ? online.guestSocket(String(args.room)) : new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
   const sock = ws;
   ws.onopen = () => sock.send(JSON.stringify({ t: 'join', key, chips, save: myCode, pin: myPin, ...joinArgs }));
+  sock.onkey = (key) => { if (joinArgs?.room) store.set('lw-seat', JSON.stringify({ code: String(joinArgs.room), key })); };
   ws.onmessage = (e) => {
     if (ws !== sock) return;
     const m = JSON.parse(e.data);
     if (m.t === 'exp') gained(m);
-    else if (m.t === 'state') { st = stamp(m); keepChips(m); keepProfile(m.prof); refreshUI(); if (own && joinArgs.room !== m.code) queueMicrotask(publish); joinArgs.room = m.code; store.set('lw-room', m.code); draw(); }
+    else if (m.t === 'state') { st = stamp(m); keepChips(m); keepProfile(m.prof); refreshUI(); if (own && joinArgs.room !== m.code) queueMicrotask(publish); joinArgs.room = m.code; store.set('lw-room', m.code); lostAt = 0; if (bridge) store.set('lw-resume', JSON.stringify({ code: m.code, args: joinArgs, guest: !own, at: Date.now() })); draw(); }
     else if (m.t === 'board') { ranks = m; boardUI.refresh(); }
-    else if (m.t === 'nojoin') { toast(m.text); leave(); }
+    else if (m.t === 'nojoin') {
+      if (!m.wait || !st) { toast(m.text); return leave(); }
+      // นั่งอยู่แล้วแต่เจ้าของโต๊ะยังไม่ตอบ: รอต่อ ไม่เด้งออก
+      lostAt ||= Date.now(); draw();
+      setTimeout(() => { if (ws === sock && joinArgs) connect(joinArgs); }, 3000);
+    }
     else if (m.t === 'replaced') { leave(); toast('ชื่อนี้เปิดจากเครื่องอื่นแล้ว'); }
     else if (m.text) toast(m.text);
   };
-  ws.onclose = () => { if (ws === sock && joinArgs) { toast('หลุดจากวง กำลังต่อใหม่'); setTimeout(() => { if (ws === sock && joinArgs) connect(joinArgs); }, 1500); } };
+  ws.onclose = () => { if (ws === sock && joinArgs) { toast('หลุดจากวง กำลังต่อใหม่'); if (st) { lostAt ||= Date.now(); draw(); } setTimeout(() => { if (ws === sock && joinArgs) connect(joinArgs); }, 1500); } };
 }
 function leave() {
+  store.set('lw-resume', ''); lostAt = 0;
   const sock = ws; ws = null; joinArgs = null; st = null; local?.room.destroy(); local = null; screen = 'home';
   store.set('lw-room', ''); sock?.close(); draw(); loadInfo(); // วาดหน้าแรกทันที รายการโต๊ะค่อยตามมา
 }
@@ -433,7 +510,7 @@ function draw() {
     const ui = GAMES[st.gameId];
     out = [bar(ui, st, 'จบเกม', st.me === st.host ? () => send({ t: 'lobby' }) : null), ui.render(st, send, draw)];
   }
-  app.replaceChildren(...out.flat(Infinity).filter(Boolean));
+  app.replaceChildren(...[out, lostBar()].flat(Infinity).filter(Boolean));
   if (local) refreshUI();
   app.classList.toggle('game', !!app.querySelector('.bar:not(.gamesbar)'));
   if (typing) app.querySelector(`input[placeholder="${typing}"]`)?.focus();
@@ -457,7 +534,9 @@ setInterval(() => {
 window.addEventListener('beforeunload', (e) => { if (local?.room.game) e.preventDefault(); });
 draw();
 loadInfo();
+resume();
 setInterval(async () => {
+  if (lostAt && st) draw(); // ปุ่มรับโต๊ะอาจเพิ่งกดได้
   if (!st && !local && screen === 'home') loadInfo();
   if (st && !st.game && (onServer || app_)) {
     try { const next = app_ ? { ...info, url: app_.url() || null } : await (await fetch('/info')).json(); if (next.url !== info?.url) { info = next; draw(); } } catch {}

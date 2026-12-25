@@ -90,7 +90,8 @@ class Room {
     if (!this.get(this.hostId) || this.get(this.hostId).bot) this.hostId = p.id;
     this.emptySince = 0;
     this.sync();
-    this.game?.joined?.(p);
+    // เพิ่งกู้โต๊ะ: คนอื่นยังต่อกลับไม่ครบ อย่าเพิ่งเล่นแทน
+    if (!(this.graceUntil > Date.now())) this.game?.joined?.(p);
     return { player: p };
   }
 
@@ -240,6 +241,7 @@ class Room {
       });
     });
     this.botTick();
+    this.onChange?.();
   }
 }
 Room.GAMES = GAMES;

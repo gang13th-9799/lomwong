@@ -1,26 +1,40 @@
 // จัดการหลายโต๊ะและข้อความเข้าออก ใช้ร่วมกันทั้งเซิร์ฟเวอร์ Node และแอป Android
 const { Room } = require('./room');
 const { createBook } = require('./profile');
+const { pack, unpack } = require('./keep');
 const MAX_ROOMS = 200, EMPTY_ROOM_MS = 10 * 60 * 1000;
 
-function createHub(book = createBook()) {
+function createHub(book = createBook(), onChange = () => {}) {
   const rooms = new Map();
   const newRoom = () => {
     if (rooms.size >= MAX_ROOMS) return null;
     let code;
     do code = String(Math.floor(1000 + Math.random() * 9000)); while (rooms.has(code));
     const r = new Room(code, book);
+    r.onChange = onChange;
     rooms.set(code, r);
     return r;
   };
   const sweep = setInterval(() => {
     for (const [code, r] of rooms) {
-      if (r.emptySince && Date.now() - r.emptySince > EMPTY_ROOM_MS) { r.destroy(); rooms.delete(code); }
+      if (r.emptySince && Date.now() - r.emptySince > EMPTY_ROOM_MS) { r.destroy(); rooms.delete(code); onChange(); }
     }
   }, 10000);
 
   return {
     board: () => book.board(),
+    has: (code) => rooms.has(String(code)),
+    // โต๊ะที่ยังมีคนเล่น สำหรับจดเก็บไว้กู้คืน
+    snapshot: () => [...rooms.values()].filter((r) => r.players.some((p) => !p.bot)).map((r) => ({ code: r.code, data: pack(r) })),
+    restore(data, hostId) {
+      const r = unpack(data, book, onChange);
+      rooms.get(r.code)?.destroy();
+      if (hostId) r.hostId = hostId;
+      r.emptySince = Date.now();
+      rooms.set(r.code, r);
+      return r.code;
+    },
+    drop(code) { rooms.get(code)?.destroy(); rooms.delete(code); },
     list: () => [...rooms.values()].filter((r) => r.humans().length).map((r) => ({
       code: r.code, host: r.get(r.hostId)?.name, count: r.humans().length, game: r.gameId, rate: r.settings.rate, need: r.need(),
     })),

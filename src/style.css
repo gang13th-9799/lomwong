@@ -236,3 +236,5 @@ button.item[aria-pressed=true]{outline:3px solid var(--lamp);outline-offset:-3px
 .savebox{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
 .keep{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1 1 180px}.keep .qr{width:min(180px,42vh);flex:none}.keep .code{font-size:14px}
 .back{display:flex;flex-direction:column;gap:8px;flex:2 1 240px}
+
+.lostbar{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 22px;border-radius:14px;background:#1d2620;color:#f4efe2;border:2px solid #d9b45a;font-size:20px;text-align:center}
