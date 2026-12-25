@@ -1,0 +1,386 @@
+
+/* ===== หน้าตาใหม่ให้เข้ากับตัวละครพิกเซล ===== */
+:root{--night:#14172a;--panel:#232840;--seat:#3a4468;--line:#1b1a26;--lamp:#e6bd5c;--paper:#f6ecd9;--ink:#1b1a26;--red:#b52a33;--dim:#b7c0da;--k:#1b1a26;--wood:#8a5a3c;--woodl:#ad7750;--woodd:#5e3a28;--sel:#ff8a3c;--e:3px}
+body{background:var(--night)}
+.ico{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em;flex:none}.ico svg{display:block;width:100%;height:100%}
+/* กรอบมุมบากแบบพิกเซล: เงา 4 ด้านแทนเส้นขอบ */
+button,input,.panel,.sheet,.bar,.me,.result,.stat,.vals button,.tip,#toast{border-radius:0;border:0;margin:0}
+button,#toast{box-shadow:0 0 0 3px var(--k),inset 0 3px 0 #ffffff2e,inset 0 -4px 0 #0000003d}
+button.go{background:var(--lamp);color:var(--ink);box-shadow:0 0 0 3px var(--k),inset 0 3px 0 #fff3c4,inset 0 -4px 0 #a87a2c}
+button:active:not(:disabled){transform:translateY(2px)}
+button:disabled{opacity:1;color:#8d96b5;background:#2a304c}
+input{box-shadow:0 0 0 3px var(--k),inset 0 3px 0 #cdb994}
+.panel,.sheet,.result{background:var(--panel);box-shadow:0 0 0 3px var(--k),inset 0 0 0 3px #38406270;padding:12px}
+main{padding:12px;gap:14px}.setup{gap:14px}.row{gap:12px}.list{gap:10px}
+h1{color:var(--lamp);text-shadow:3px 3px 0 var(--k)}
+.row button[aria-pressed=true],.avatars button[aria-pressed=true],button.item[aria-pressed=true]{outline:0;background:#54628f;box-shadow:0 0 0 3px var(--sel),inset 0 3px 0 #ffffff2e}
+.row button[aria-pressed=true]::before{color:var(--sel)}
+button.avatar{background:#54628f}img.photo{border-radius:0}
+img.char{border-radius:0;object-view-box:inset(3% 14% 58% 14%)}
+.avatars{gap:12px;padding:3px}
+
+/* หน้าแรก */
+main:has(.homebox){max-width:none;padding:0;gap:0;min-height:100dvh;display:grid;grid-template-rows:minmax(200px,1fr) auto}
+.homebox{display:flex;flex-direction:column;gap:12px;padding:14px 16px 18px;background:var(--panel);box-shadow:0 -4px 0 var(--k),inset 0 4px 0 var(--woodl),inset 0 8px 0 var(--woodd);padding-top:20px;z-index:1}
+.homebox h1{font-size:44px;line-height:1.1}.homebox button.go{font-size:20px;padding:14px}
+.scene{position:relative;overflow:hidden;background:#232840;min-height:0;container-type:size}
+.scene>div{position:absolute;left:50%;bottom:0;width:max(100cqw,133.4cqh);aspect-ratio:4/3;transform:translateX(-50%)}
+.scene svg{display:block;width:100%;height:100%}
+.crew img{position:absolute;bottom:16%;height:56%;image-rendering:pixelated}
+@media(orientation:landscape){main:has(.homebox){grid-template-rows:none;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr)}.homebox{justify-content:center;box-shadow:-4px 0 0 var(--k),inset 4px 0 0 var(--woodl),inset 8px 0 0 var(--woodd);padding:12px 16px 12px 24px}}
+
+/* โต๊ะ: ไม้สีเดียวกับกระเป๋าเอกสาร ผ้าสักหลาดหม่น */
+main.game{gap:9px;padding:8px}
+.bar{background:none;padding:0 2px;gap:9px}.bar button{height:34px;min-width:40px;font-size:20px;padding:0 6px;display:grid;place-items:center}
+.felt{border:0;border-radius:0;padding:8px;background:#2b5a4d;background-image:conic-gradient(#0000000d 25%,#0000 0 50%,#0000000d 0 75%,#0000 0);background-size:8px 8px;
+ box-shadow:0 0 0 3px var(--k),inset 0 0 0 5px var(--wood),inset 0 0 0 8px var(--k);padding:12px;margin:3px}
+.felt.myturn{box-shadow:0 0 0 3px var(--k),inset 0 0 0 5px var(--woodl),inset 0 0 0 8px var(--k)}
+.corner{background:none;border:0;border-radius:0;gap:5px;padding:0}
+.chair{border:0;padding:0;gap:8px;align-items:flex-end;border-radius:0}
+/* ตัวละครครึ่งตัวนั่งที่มุมโต๊ะ ไม่อยู่ในวงกลม */
+.face,.c1 .face,.c2 .face,.c3 .face{border-radius:0;border:0;background:var(--own,#4361ee);width:62px;height:62px;overflow:hidden;box-shadow:0 0 0 3px var(--k),inset 0 0 0 3px #ffffff30;margin:3px;font-size:38px}
+.c0{--own:#4a6bd0}.c1{--own:#c04a50}.c2{--own:#cf7a24}.c3{--own:#8359b5}
+.face img.char{width:62px;height:62px;aspect-ratio:auto;object-view-box:inset(2% 12% 50.4% 12%);object-fit:cover;object-position:top}
+.chair b{font-size:16px;line-height:1.25}.chair small{font-size:13px}
+#app .chair small.chips{color:var(--lamp)}.chair small.born{color:#9be0b4}#app .chair small.fined{border-radius:0}
+.felt small{color:#d9e8de}
+.chair.turn{background:none}
+.chair.turn .face{background:var(--paper)}
+@media(prefers-reduced-motion:no-preference){.chair.turn .face img{animation:hop .5s steps(2) 3}@keyframes hop{50%{transform:translateY(-6px)}}}
+/* ป้ายคำพูดบอกตาใคร */
+.playing{position:relative;background:var(--paper);color:var(--ink);border-radius:0;font-size:15px;padding:1px 7px;display:inline-flex;gap:6px;align-items:center;box-shadow:0 0 0 2px var(--k)}
+.chair .who{align-items:center;gap:9px;overflow:visible}.chair .who b{overflow:hidden}
+.corner .clock,.corner.tr .clock,.corner.br .clock{position:static;width:auto;height:auto;border-radius:0;background:none;color:var(--red);font-size:17px;font-weight:600;line-height:1.2;min-width:20px}
+.clock.hurry{background:var(--red)!important;color:#fff!important;padding:0 4px}
+
+/* ไพ่: กระดาษครีม มุมบาก สีขอบบอกเจ้าของและไพ่พิเศษเหมือนเดิม */
+#app .card,#app .meld .fan .card{border:0;border-radius:0;--b:var(--k);--i:#0000;box-shadow:0 0 0 2px var(--b),inset 0 0 0 4px var(--i)}
+#app .card{background:#f8f1e2;color:#1b1a26}#app .card.red{color:#b8202b}
+#app .card.sp{--i:#f0b429}#app .card.hd{--i:#2fa35f}#app .card.sp.hd{--i:#f0b429;background:#f8f1e2;box-shadow:0 0 0 2px var(--b),inset 0 4px 0 #f0b429,inset 4px 0 0 #f0b429,inset 0 -4px 0 #2fa35f,inset -4px 0 0 #2fa35f}
+#app .meld .fan .card{box-shadow:0 0 0 3px var(--b),inset 1px 0 0 var(--k),inset 0 0 0 3px var(--i)}
+#app .card.own0,#app .meld .fan .card.own0{--b:#5b7ff0}#app .card.own1,#app .meld .fan .card.own1{--b:#e0474f}#app .card.own2,#app .meld .fan .card.own2{--b:#f08c2e}#app .card.own3,#app .meld .fan .card.own3{--b:#a36be0}
+#app .card.sel{--b:var(--sel);box-shadow:0 0 0 4px var(--b),inset 0 0 0 4px var(--i);transform:translateY(-9px);z-index:1}
+.stock{border:0;border-radius:0;color:#f8f1e2;font-size:22px;text-shadow:2px 2px 0 var(--k);background:#a83f46;background-image:conic-gradient(#8c2f38 25%,#0000 0 50%,#8c2f38 0 75%,#0000 0);background-size:8px 8px;box-shadow:0 0 0 3px var(--k),inset 0 0 0 3px #f0dcc0,5px 6px 0 var(--bd,#6d242b),8px 6px 0 var(--k),5px 9px 0 var(--k)}
+.stock:not(:disabled){outline:0}
+.backs i{border:0;border-radius:0;background:#a83f46;box-shadow:inset 0 0 0 1.5px #f0dcc0,0 0 0 1.5px var(--k);width:14px;height:19px}
+.center{gap:20px}.hud .actions{gap:14px}
+.hud .actions button{font-size:20px;padding:9px 8px;font-weight:600}
+.me{background:none;padding:2px 4px 6px;gap:14px}.sorts{gap:9px}.sorts button{background:var(--seat)}
+#app .hand{gap:7px}
+.party{background:var(--panel);border:0;border-radius:0;box-shadow:0 0 0 4px var(--lamp);padding:10px 20px 14px}
+.party .face{width:84px;height:84px}.party .face img.char{width:84px;height:84px}
+.alarm>div{border-radius:0;border:0;background:#b52a33;box-shadow:0 0 0 5px var(--paper)}
+.hurrynote{border-radius:0}
+
+/* แต่งตัว */
+.sheet.prof{padding:12px}.phead{padding:3px}
+.stage{width:100%;flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(#2c3354 72%,var(--k) 0 calc(72% + 3px),#6a4632 0);box-shadow:0 0 0 3px var(--k)}
+.stage .doll{height:min(94%,300px);max-width:100%;object-fit:contain;object-position:bottom}
+.doll{image-rendering:pixelated;display:block}
+.pside{padding:3px;gap:5px}.pside progress{appearance:none;height:14px;border:0;background:#14172a;box-shadow:0 0 0 2px var(--k)}.pside progress::-webkit-progress-bar{background:#14172a}.pside progress::-webkit-progress-value{background:#5fb58a}
+.pbody{padding:4px 6px;gap:12px}.items{gap:12px;grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+button.item .doll{height:104px;width:auto}.items.free{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
+.stats,.vals{gap:10px}.stat,.vals button{box-shadow:0 0 0 2px var(--k)}
+h3{font-size:17px}
+
+@media(max-height:520px){.homebox h1{font-size:36px}.homebox{gap:11px}
+ .face,.c1 .face,.c2 .face,.c3 .face,.face img.char{width:50px;height:50px}.chair b{font-size:15px}.chair small{font-size:12px}
+ .me{padding-bottom:5px}.sheet.prof{padding:10px}button.item .doll{height:92px}}
+@media(max-width:480px) and (max-height:480px){.face,.c1 .face,.c2 .face,.c3 .face,.face img.char{width:34px;height:34px}.chair b{font-size:13px}.chair small{font-size:11px}.felt{padding:10px}.bar button{height:28px}.playing{font-size:12px;padding:0 4px}.corner .clock{font-size:13px}main.game{gap:7px;padding:5px}.me{gap:8px}#app .hand{gap:4px}}
+@media(min-width:780px) and (min-height:560px){.face,.c1 .face,.c2 .face,.c3 .face,.face img.char{width:92px;height:92px}.chair b{font-size:20px}.chair small{font-size:16px}.playing{font-size:18px}.corner .clock{font-size:21px!important}.backs i{width:18px;height:25px}}
+
+#app .meld .fan .card{letter-spacing:-.06em}
+main:has(>.setup){min-height:100dvh;justify-content:center;align-content:center}
+.pside .buy{width:100%;font-size:16px;padding:8px}
+#app .meld .fan .card{letter-spacing:-.11em}
+.chair.champ{background:none}.chair.champ .face{background:var(--lamp)}
+.stage{max-height:330px}
+@media(max-height:520px){.party{padding:6px 16px 10px;gap:4px}.party .face,.party .face img.char{width:62px!important;height:62px!important}}
+@media(max-width:480px) and (max-height:480px){.hud .actions button{font-size:16px;padding:4px 6px;min-height:0}.felt{padding:9px}.corner{gap:4px}.homebox .sub{display:none}.homebox{gap:9px;padding:14px 14px 12px}.homebox h1{font-size:28px}.homebox button.go{font-size:17px;padding:9px}.homebox button{padding:7px}}
+
+/* ขอบมน (Gang 25 ธ.ค. 2026) */
+button,input,.stat,.vals button,.tip,#toast{border-radius:7px}
+.panel,.sheet,.result,.party,.alarm>div{border-radius:10px}
+.bar button,.sorts button{border-radius:6px}
+.felt{border-radius:12px}
+.face,.c1 .face,.c2 .face,.c3 .face{border-radius:8px}
+.playing,.hurrynote,#app .chair small.fined{border-radius:6px}
+#app .card,.stock{border-radius:6px}
+#app .meld .fan .card{border-radius:5px}
+
+.backs i{border-radius:3px}
+.stage{border-radius:8px;overflow:hidden}
+.pside progress{border-radius:5px;overflow:hidden}.pside progress::-webkit-progress-bar,.pside progress::-webkit-progress-value{border-radius:5px}
+/* ไพ่ซ้อนกัน: ใบล่างต่อเต็มใต้มุมมนของใบบน */
+.clock.hurry{border-radius:4px}
+@media(max-width:480px) and (max-height:480px){.felt{padding:8px 9px}.corner{gap:2px}#app .card{border-radius:5px}.face,.c1 .face,.c2 .face,.c3 .face{border-radius:6px}}
+/* สเปโต/ไพ่หัว: ขอบชั้นเดียว มุมในมนด้วย */
+#app .card,#app .card.sp.hd,#app .meld .fan .card{--i:#0000;box-shadow:0 0 0 2px var(--b)}
+#app .meld .fan .card{box-shadow:0 0 0 3px var(--b),inset 1px 0 0 var(--k)}
+#app .card.sel,#app .card.sel:is(.sp,.hd){box-shadow:0 0 0 4px var(--b);transform:translateY(-7px)}
+#app .card:is(.sp,.hd),#app .meld .fan .card:is(.sp,.hd){border:4px solid #f0b429;border-radius:7px}
+#app .card.hd,#app .meld .fan .card.hd{border-color:#2fa35f}
+#app .card.sp.hd,#app .meld .fan .card.sp.hd{border-color:#f0b429 #2fa35f #2fa35f #f0b429}
+#app .me .hand,#app .center .cards{padding-top:14px}
+#app .me{margin-top:-4px}
+
+/* หน้าของชุดอาชีพ: ภาพกว้าง 128 (ของในมือ) ตัดเอาหมวกถึงคอ */
+img.char.job,.face img.char.job{object-view-box:inset(3% 20.5% 49% 20.5%)}
+button.item:disabled .doll{opacity:.35}
+.stage .own{font-size:110px;line-height:1.3}.stage .own img{width:140px;height:140px;margin-bottom:20px;border-radius:8px}
+.stat .abbr{box-shadow:none;background:none}
+main:has(>.setup){justify-content:safe center;align-content:safe center}
+/* กองทิ้งยาว: ไพ่เล็กลงและซ้อนแคบขึ้น โต๊ะจะได้ไม่ล้น */
+
+
+@media(max-height:520px){
+ 
+ 
+ 
+ 
+ .homebox{justify-content:safe center;overflow:auto;max-height:100dvh}
+ .homebox:has(input){gap:9px}.homebox:has(input) h1{font-size:26px}.homebox:has(input) p.sub{display:none}.homebox:has(input) :is(button,input){padding:7px 10px}.homebox:has(input) .avatar{padding:2px;width:46px;height:46px}
+}
+/* กล่องฉลอง: วางแนวนอน เตี้ยพอให้ยังเห็นกองทิ้งครบ */
+#app .party{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;column-gap:14px;row-gap:4px;padding:8px 14px 10px;width:max-content;max-width:100%;margin-inline:auto;text-align:center}
+#app .party>div{grid-row:1/span 2}#app .party>:not(div){grid-column:2}#app .party:not(:has(>div)){grid-template-columns:auto}#app .party:not(:has(>div))>*{grid-column:1}
+@media(max-height:520px){#app .party :is(h1,h2,p){font-size:17px;margin:0}#app .party button{padding:6px 14px;font-size:16px}}
+@media(max-width:480px) and (max-height:480px){#app .hud .actions button{font-size:15px;padding:2px 6px;min-height:0;line-height:1.3}#app .party .face,#app .party .face img.char{width:44px!important;height:44px!important}}
+
+@media(min-height:521px) and (max-height:700px){#app .party .face,#app .party .face img.char{width:62px!important;height:62px!important}}
+/* ภาพขยายไว้ 2 เท่าแล้ว: ขนาดเล็กให้เบราว์เซอร์เกลี่ยเอง ขอบจึงเรียบเท่ากัน ขนาดใหญ่คงพิกเซลคม */
+img.char,.doll{image-rendering:auto}.stage .doll,.crew img{image-rendering:pixelated}
+img.char.job,.face img.char.job{object-view-box:inset(3% 26.4% 49.8% 26.4%)}
+
+/* ไพ่ที่เพิ่งเข้ามือ: ลูกศรฟ้าเหนือไพ่ (ไม่บังเลข) เลื่อนลงมาครั้งเดียว */
+#app .hand .card.new{position:relative;overflow:visible}
+#app .hand .card.new:not(.sel)::before{content:"";position:absolute;left:50%;top:-13px;margin-left:-8px;border:8px solid transparent;border-top-color:#6fb7d6;border-bottom:0}
+#app .hand .card.new.in{animation:arrive .35s ease-out}
+@keyframes arrive{from{transform:translateY(-14px);opacity:0}}
+@media(prefers-reduced-motion:reduce){#app .hand .card.new.in{animation:none}}
+
+/* ตัวละครทุกตัววาดหันขวา: คนที่นั่งฝั่งขวากลับภาพให้หันเข้าโต๊ะ (รูปที่ใส่เองไม่กลับ) */
+.corner:is(.tr,.br) .face img.char{scale:-1 1}
+
+/* ปุ่มลอยมุมซ้ายบนของหน้าเปิดโต๊ะ: กลับไปเลือกเกม และเต็มจอ */
+.corner-btns{position:fixed;left:12px;top:12px;z-index:2;display:flex;gap:10px}
+.corner-btns button{height:40px;min-width:44px;padding:0 10px;font-size:17px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:6px}.corner-btns .ico{font-size:20px}
+
+/* เลขนับถอยหลังที่มุมบนด้านนอกของกรอบรูป กรอบเหลืองบอกว่าตาใคร */
+.pic{position:relative;flex:none}
+.chair.turn .face,.c1 .chair.turn .face{box-shadow:0 0 0 3px var(--lamp),0 0 0 6px var(--k)}
+.corner .pic .clock,.corner:is(.tr,.br) .pic .clock{position:absolute;top:-3px;left:-3px;right:auto;min-width:26px;height:auto;padding:0 4px;background:var(--paper);color:var(--red);border-radius:6px;box-shadow:0 0 0 2px var(--k);text-align:center;font-size:17px;line-height:1.25;z-index:2}
+.corner:is(.tr,.br) .pic .clock{left:auto;right:-3px}
+@media(max-width:480px) and (max-height:480px){.corner .pic .clock,.corner:is(.tr,.br) .pic .clock{font-size:13px;min-width:20px;padding:0 2px}}
+/* สองคนล่าง: ไพ่ชิดกรอบรูป เต็มแถวแล้วซ้อนแถวใหม่ขึ้นด้านบน */
+.corner:is(.bl,.br) .melds{margin-top:auto;flex-wrap:wrap-reverse}
+.corner:is(.bl,.br) .chair{margin-top:0}
+#app .me .hand{overflow-y:hidden;scrollbar-width:none}
+
+/* กองทิ้ง: ชิดซ้ายติดกองจั่ว ซ้อนเหลื่อมกัน (ระยะ --g ตั้งจาก fitPile) */
+.center{align-items:flex-start;justify-content:flex-start;gap:12px;max-width:420px}
+.center .stock{margin-top:14px}
+#app .center .cards{--g:-13px;flex:1 1 0;justify-content:flex-start;align-content:flex-start;gap:7px 0;padding:14px 3px 5px calc(8px - var(--g));max-height:none;overflow:visible}
+#app .center .cards .card,#app .center .cards .card+.card{margin-left:var(--g);flex:none}
+#app .center .cards .card{align-items:flex-start;padding-left:3px}#app .center .cards .card span{min-width:20px;text-align:center}
+#app .center .cards.small{row-gap:4px;padding-top:9px}#app .center .cards.small .card{height:42px;width:34px;font-size:18px}#app .center .cards.small .card span:nth-child(2){font-size:17px}
+@media(max-width:480px) and (max-height:480px){.center{gap:9px}#app .center .cards{padding-top:8px;row-gap:4px}.center .stock{margin-top:8px}#app .center .cards.small .card{height:31px;width:26px;font-size:14px}#app .center .cards.small .card span:nth-child(2){font-size:13px}#app .center .cards .card span{min-width:15px}}
+#app .center .cards .card:is(.hd,.sp){padding-left:0}#app .center .cards .card span:first-child{letter-spacing:-.06em}
+@media(min-width:760px) and (min-height:521px){#app .center .cards.small .card{height:54px;width:42px;font-size:23px}#app .center .cards.small .card span:nth-child(2){font-size:23px}}
+#app .tight .meld .fan .card{height:34px;width:28px;font-size:16px}#app .tight .meld .fan .card span:nth-child(2){font-size:15px}.tight .corner{gap:2px}.tight .corner .melds{gap:2px 6px}
+@media(min-width:780px) and (min-height:521px){#app .tight .meld .fan .card{height:44px;width:38px;font-size:21px}#app .tight .meld .fan .card span:nth-child(2){font-size:20px}}
+@media(max-width:480px) and (max-height:480px){#app .tight .meld .fan .card{height:27px;width:23px;font-size:13px}#app .tight .meld .fan .card span:nth-child(2){font-size:12px}}
+@media(orientation:landscape){.felt.free .corner{grid-row:1/-1}.felt.free .corner:is(.tl,.tr){align-self:start}.felt.free .corner:is(.bl,.br){align-self:end}}
+@media(min-width:780px) and (min-height:521px) and (max-height:700px){#app .tight .chair .face,#app .tight .chair .face img.char{width:66px;height:66px}}
+
+/* กองที่ฝากได้: กรอบครีมเว้นขอบจากสีเจ้าของ ไม่ดันไพ่ให้ขยับและไม่บังเลข กองที่ฝากไม่ได้หรี่ลง */
+.meld.can{margin:0;border:2px solid transparent;border-radius:9px;background:var(--k);box-shadow:none;outline:3px solid #fff6df;outline-offset:0;animation:none;z-index:1}
+.felt:has(.meld.can) .meld:not(.can){filter:brightness(.55)}
+
+/* หน้าเลือกเกม: โปสเตอร์สี่ใบเรียงหน้ากระดาน จอแคบหรือจัตุรัสเป็น 2x2 */
+main:has(.posters){max-width:none;height:100dvh;padding:10px 10px 10px;gap:8px;display:flex;flex-direction:column}
+.gamesbar h1{font-size:30px;line-height:1;margin:0;color:var(--lamp);flex:0 0 auto}.gamesbar .ask{flex:1;font-size:17px;color:var(--dim);padding-left:8px}
+.posters{flex:1;min-height:0;display:grid;gap:18px;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px}
+.poster{display:flex;flex-direction:column;padding:0;min-width:0;min-height:0;overflow:hidden;border-radius:10px;background:var(--panel);box-shadow:0 0 0 3px var(--k),0 0 0 6px var(--woodd);text-align:left}
+.poster.ready{box-shadow:0 0 0 3px var(--k),0 0 0 6px var(--lamp)}
+.poster .art{position:relative;flex:1;min-height:0;width:100%;overflow:hidden;container-type:size}
+.poster .art>div{position:absolute;left:50%;bottom:0;width:max(100cqw,133.4cqh);aspect-ratio:4/3;transform:translateX(-50%)}
+.poster .art svg{display:block;width:100%;height:100%}
+.poster .crew img{bottom:15%;height:57%;transform:translateX(-50%);image-rendering:auto}
+.poster .art.wolf .crew img{bottom:5%}
+.poster .plate{position:relative;flex:none;width:100%;display:grid;padding:8px 12px 10px;background:var(--panel);box-shadow:0 -3px 0 var(--k);color:var(--paper)}
+.poster .plate b{font-size:23px;line-height:1.25;white-space:nowrap}.poster .plate small{font-size:14px;color:var(--dim);white-space:nowrap}
+.poster.ready .plate{background:var(--lamp);color:var(--ink)}.poster.ready .plate small{color:#4a3a14}
+.poster:not(.ready) .art{filter:brightness(.8) saturate(.85)}
+.poster .plate em{position:absolute;right:8px;top:-15px;font-style:normal;font-size:14px;font-weight:600;line-height:1.5;padding:0 9px;border-radius:6px;background:var(--paper);color:var(--ink);box-shadow:0 0 0 2px var(--k)}
+@media(max-aspect-ratio:3/2) and (max-width:779px){.posters{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}.poster .plate{grid-template-columns:auto 1fr;align-items:baseline;column-gap:10px}}
+@media(max-width:480px){.gamesbar h1{font-size:24px}.gamesbar .ask{font-size:14px}.poster .plate{padding:4px 9px 5px}.poster .plate b{font-size:18px}.poster .plate small{font-size:12px}.poster .plate em{font-size:12px;top:-13px}}
+@container (max-aspect-ratio:7/10){.poster .art .crew{aspect-ratio:auto;height:100%;width:80cqh}.poster .crew img{height:44%}}
+
+/* ลายหลังไพ่ (.bk) ใช้กับกองจั่ว หลังไพ่ในมือคนอื่น และของในเคาน์เตอร์ */
+.cardback{display:block;width:46px;height:62px;flex:none;border-radius:6px;background:#a83f46 conic-gradient(#8c2f38 25%,#0000 0 50%,#8c2f38 0 75%,#0000 0) 0 0/8px 8px;box-shadow:0 0 0 3px var(--k),inset 0 0 0 3px #f0dcc0}
+.stock.bk1,.cardback.bk1,.bk1 i{--bd:#22314f;background:#3d5583 radial-gradient(circle,#d9c6a3 1.5px,#0000 2px) 0 0/9px 9px}
+.stock.bk2,.cardback.bk2,.bk2 i{--bd:#1e3f33;background:#376b55 conic-gradient(from 45deg,#0000 25%,#28503f 0 50%,#0000 0 75%,#28503f 0) 0 0/11px 11px}
+.stock.bk3,.cardback.bk3,.bk3 i{--bd:#3a2a4c;background:#6b5088 repeating-linear-gradient(135deg,#0000 0 4px,#543d6d 4px 8px)}
+.stock.bk4,.cardback.bk4,.bk4 i{--bd:#17151d;background:#2a2733 repeating-linear-gradient(45deg,#0000 0 7px,#b98a34 7px 8.5px)}
+.bk1 i,.bk2 i,.bk3 i,.bk4 i{background-size:6px 6px}.bk3 i,.bk4 i{background-size:auto}
+/* สีโต๊ะ */
+.ft0{background-color:#2b5a4d}.ft1{background-color:#2d4567}.ft2{background-color:#643341}.ft3{background-color:#4b3d63}.ft4{background-color:#3d434f}
+/* เคาน์เตอร์แลกชิป */
+.fanned{display:flex;height:84px;align-items:center;justify-content:center;padding-left:26px}.fanned .cardback{margin-left:-26px}.fanned .cardback:nth-child(1){rotate:-9deg}.fanned .cardback:nth-child(2){rotate:9deg}
+.swatch{width:88px;height:78px;margin:3px;display:grid;place-items:center;border-radius:8px;background-image:conic-gradient(#0000000d 25%,#0000 0 50%,#0000000d 0 75%,#0000 0);background-size:8px 8px;box-shadow:0 0 0 2px var(--k),inset 0 0 0 4px var(--wood),inset 0 0 0 6px var(--k)}.swatch .cardback{scale:.6}
+.stage>.fanned{height:100%;scale:1.4}.stage>.swatch{width:100%;height:100%;margin:0}.stage>.swatch .cardback{scale:1}
+.stage.desk{display:block}.stage .art{position:relative;width:100%;height:100%;overflow:hidden;container-type:size}.stage .art>div{position:absolute;left:50%;bottom:0;width:max(100cqw,133.4cqh);aspect-ratio:4/3;transform:translateX(-50%)}
+.stage .art svg{display:block;width:100%;height:100%}.stage .art .crew img{position:absolute;bottom:17%;height:64%;transform:translateX(-50%);image-rendering:auto}
+.purse,.coinbtn,.item small,.soon{display:inline-flex;align-items:center;justify-content:center;gap:5px}.purse{font-size:20px;color:var(--lamp)}
+#app .gamesbar .coinbtn{display:flex;align-items:center;width:auto;padding:0 10px;font-size:17px;font-weight:600}.homebox .row.two>button{flex:1 1 auto;min-width:0;padding-inline:8px;white-space:nowrap}
+.gamesbar .coinbtn{white-space:nowrap;flex:none}@media(max-width:480px){.gamesbar .coinbtn{padding:0 7px;font-size:15px}.stage>.fanned{scale:1}}
+#app .stock{color:#fff8e8;text-shadow:2px 0 var(--k),-2px 0 var(--k),0 2px var(--k),0 -2px var(--k),1.5px 1.5px var(--k),-1.5px -1.5px var(--k),1.5px -1.5px var(--k),-1.5px 1.5px var(--k)}
+.counter .pside{width:clamp(110px,26%,210px)}
+@media(max-width:480px){.phead button{padding:6px 8px;font-size:14px}.gamesbar .ask{display:none}}
+
+/* กระดานจัดอันดับ */
+.cupbtn .ico{font-size:24px}.homebox .row.two{flex-wrap:nowrap}.homebox .row.two>.cupbtn{flex:none;padding:0 9px}
+.sheet.ranks{height:auto;max-height:100%}.ranks .phead h2{margin:0}.ranks .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;min-height:0;overflow:auto;padding:4px}
+.rank{display:flex;flex-direction:column;gap:10px;min-width:0;padding:10px;border-radius:8px;background:#1b2036;box-shadow:0 0 0 3px var(--k),inset 0 0 0 3px var(--woodd)}.rank.king{box-shadow:0 0 0 3px var(--k),inset 0 0 0 3px var(--lamp)}
+.rank header{display:flex;align-items:center;gap:10px}.rank header>.ico{font-size:34px}.rank h3{margin:0;font-size:20px;line-height:1.2}.rank small{color:var(--dim)}
+.champ1{display:flex;align-items:center;gap:12px;font-size:19px}.champ1>div:last-child{display:grid;gap:2px;min-width:0}.champ1 b,.rank li .grow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat{position:relative;flex:none;width:96px;height:112px;padding-top:14px;display:flex;align-items:flex-end;justify-content:center;border-radius:8px;background:linear-gradient(#2c3354 82%,#6a4632 0);box-shadow:0 0 0 3px var(--k)}
+.seat .doll{height:96px;max-width:96px;object-fit:contain;object-position:bottom}.seat>.ico{font-size:60px;margin-bottom:12px}.seat .own{font-size:50px}.seat .mark{position:absolute;top:-7px;right:-9px;font-size:32px;line-height:1}
+.val{display:inline-flex;align-items:center;gap:5px;color:var(--lamp);font-weight:600;white-space:nowrap}
+.rank ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:5px}.rank li{display:flex;align-items:center;gap:8px;padding:5px 9px;border-radius:6px;background:var(--panel)}.rank li.mine{box-shadow:0 0 0 2px var(--sel)}.rank li .grow{flex:1;min-width:0}.rank .no{min-width:20px;color:var(--dim)}
+@media(max-width:480px){.rank{padding:8px}.rank header>.ico{font-size:24px}.rank h3{font-size:16px}.rank small{font-size:12px}.champ1{flex-direction:column;align-items:flex-start;font-size:16px;gap:8px}.rank li{font-size:14px;padding:4px 6px;gap:5px}#app .gamesbar{gap:7px}.homebox .row.two>button{font-size:14px}}
+*{-webkit-tap-highlight-color:transparent}
+
+/* จบตา: ไพ่ที่เหลือในมือหงายแทนหลังไพ่ ข้างรูปเจ้าของ ซ้อนชิดขึ้นเองเมื่อที่แคบ  */
+#app .chair small.inhand{padding:0 5px;border-radius:5px;background:var(--paper);color:var(--ink);font-weight:600}
+.chair:has(.held){--w:28px;--s:20px;width:100%}.chair:has(.held) .info{flex:1;min-width:0}
+.held{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;padding:3px 2px 2px}.held .line{display:flex;min-width:0}.held i{display:block;flex:0 1 var(--s);min-width:0;font-style:normal}.held i:last-child{flex:none;width:var(--w)}
+#app .held .card{width:var(--w);height:34px;font-size:16px;align-items:flex-start;letter-spacing:-.1em;padding-left:2px}#app .held .card span{min-width:15px;text-align:center}#app .held .card span:nth-child(2){font-size:15px}#app .held .card:is(.sp,.hd){border-width:3px;padding-left:0}
+.corner:is(.tr,.br) .held .line{justify-content:flex-end}
+@media(min-width:780px) and (min-height:521px){.chair:has(.held){--w:36px;--s:25px}#app .held .card{height:44px;font-size:20px}#app .held .card span{min-width:19px}#app .held .card span:nth-child(2){font-size:19px}}
+@media(max-width:480px) and (max-height:480px){.chair:has(.held){--w:21px;--s:15px}#app .held .card{height:26px;font-size:13px;padding-left:1px}#app .held .card span{min-width:12px}#app .held .card span:nth-child(2){font-size:12px}.held .line{flex-wrap:wrap;row-gap:2px}.held i{flex-shrink:0}}
+@media(min-width:780px){#app .felt.over{grid-template-columns:minmax(0,1.08fr) minmax(0,1.2fr) minmax(0,1.08fr)}}
+#app .party button,#app .party h2 span{white-space:nowrap}
+
+/* ป้ายเคาน์เตอร์ในหน้าเลือกเกม: พื้นแดงไวน์ให้ต่างจากโปสเตอร์เกม ปุ่มทองบอกว่ากดได้ */
+#app .desksign{flex:none;height:clamp(66px,19dvh,124px);margin:6px 6px 6px;padding:0;display:flex;align-items:stretch;gap:16px;overflow:hidden;text-align:left;border-radius:10px;background:#6b2a35;color:var(--paper);box-shadow:0 0 0 3px var(--k),0 0 0 6px var(--lamp)}
+.desksign .art{position:relative;flex:none;height:100%;aspect-ratio:4/3;box-shadow:3px 0 0 var(--k)}.desksign .art{overflow:hidden}.desksign .art>div{position:absolute;inset:0;transform:scale(1.36);transform-origin:50% 90%}.desksign .art svg{display:block;width:100%;height:100%}
+.desksign .crew img{bottom:15%;height:57%;transform:translateX(-50%);image-rendering:auto}
+.desksign .say{flex:1;min-width:0;display:grid;align-content:center}.desksign .say b{font-size:clamp(20px,3.4vw,32px);line-height:1.25;color:var(--lamp);white-space:nowrap}.desksign .say small{font-size:clamp(13px,2vw,18px);color:var(--paper);white-space:nowrap}
+.desksign .show{flex:none;display:flex;align-items:flex-end;gap:6px;padding:5px 0 4px}.desksign .show img{height:100%;width:auto;display:block}
+.desksign .enter{flex:none;align-self:center;margin-right:16px;padding:9px 18px;border-radius:7px;font-size:20px;font-weight:700;white-space:nowrap;background:var(--lamp);color:var(--ink);box-shadow:0 0 0 2px var(--k),0 4px 0 2px #a87a2c}
+@media(max-width:700px){.desksign .show{display:none}}@media(max-width:480px){#app .desksign{gap:10px;height:62px}.desksign .enter{padding:6px 10px;font-size:15px;margin-right:9px}.desksign .say b{font-size:17px}.desksign .say small{font-size:12px;white-space:normal;line-height:1.3}}
+.desksign .show img{margin-inline:-7px}@media(max-width:779px){.desksign .show img:not(:last-child){display:none}}
+@container (min-aspect-ratio:4/3){.poster .art.wolf>div{width:133.4cqh}.poster .art.wolf svg{overflow:visible}}
+
+/* ===== ไพ่สี (แนว UNO) ===== */
+.c4{--own:#3f8a63}.c5{--own:#b85a8a}.c6{--own:#6f7688}.c7{--own:#8a5f3c}.c8{--own:#2f7f8c}.c9{--own:#a68a2e}
+.face,.c4 .face,.c5 .face,.c6 .face,.c7 .face,.c8 .face,.c9 .face{background:var(--own,#4a6bd0)}
+.ur{--u:#a8484c}.uy{--u:#a87c24}.ug{--u:#3f7356}.ub{--u:#426090}.uw{--u:#2a2733}
+/* ไพ่: ขอบครีม พื้นสีหม่น ตัวใหญ่ */
+#app .card.uc{background:var(--u);color:#fff8e8;border:3px solid #f6ecd9;font-size:30px}
+#app .card.uc .num{font-size:30px;text-shadow:2px 2px 0 var(--k)}
+#app .card.uc .art{display:block;width:74%;aspect-ratio:1;line-height:0}#app .card.uc .art svg{width:100%;height:100%;display:block}
+#app .card.uc.sel{box-shadow:0 0 0 4px var(--sel)}
+button.pick{background:var(--u);color:#fff8e8;font-weight:600}
+#app .hud .actions button.pick{padding-inline:4px;min-width:0;white-space:nowrap}
+.ucall{background:#b52a33;color:#fff;font-weight:700}
+#app .uhand.lap{justify-content:flex-start}
+#app .uhand.lap .card{flex:0 0 50px}#app .uhand.lap .card+.card{margin-left:calc(var(--g) - 7px)}
+#app .uhand.lap .card{align-items:flex-start;padding-left:2px}#app .uhand.lap .card .num{font-size:22px}#app .uhand.lap .card .art{width:24px}
+/* ที่นั่งรอบโต๊ะ */
+#app .felt.uno{display:grid;gap:4px 8px;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr) minmax(0,1fr);grid-template-rows:auto minmax(min-content,1fr);grid-template-areas:"left top right" "left mid right"}
+#app .felt.uno.s2,#app .felt.uno.s3,#app .felt.uno.s4{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr)}
+.uside{display:flex;flex-direction:column;justify-content:space-between;min-width:0;gap:4px}.uleftside{grid-area:left}.urightside{grid-area:right}
+.uleftside{justify-content:flex-end}.uleftside>:not(:last-child){margin-bottom:auto}.urightside{justify-content:flex-start}.urightside>*{margin-bottom:auto}
+.utop{grid-area:top;display:flex;justify-content:space-evenly;align-items:flex-start;gap:6px;min-width:0}
+.utop>.corner{flex:0 1 auto;min-width:0}
+#app .uno .corner{grid-area:auto}
+.utop .chair{flex-direction:column!important;align-items:center!important;text-align:center!important;gap:3px}.utop .chair .info{width:100%}.utop .chair :is(.who,.stats,.backs){justify-content:center!important}
+.uno .backs i{margin-left:-9px;min-width:2px;flex:0 1 14px}.uno .backs{padding-left:9px}
+.uno .mid{grid-area:mid}
+.upile{display:flex;align-items:center;justify-content:center;gap:12px}
+#app .upile .card.top{width:64px;height:88px;flex:none}#app .upile .card.top .num{font-size:40px}
+.ustate{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:58px}
+.ucolor{background:var(--u);border-radius:6px;padding:0 8px;box-shadow:0 0 0 2px #f6ecd9;font-size:15px;white-space:nowrap}
+.udir{font-size:30px;line-height:1;color:var(--lamp)}.udebt{font-size:24px;color:#fff;background:#b52a33;border-radius:6px;padding:0 8px}
+/* จบตา: ไพ่ที่เหลือของคนอื่น */
+.uleft{display:flex;flex-wrap:wrap;gap:3px;padding:2px}.corner.tr .uleft{justify-content:flex-end}.utop .uleft{justify-content:center}
+#app .uleft .card{width:22px;height:30px;border-width:2px;border-radius:4px}#app .uleft .card .num{font-size:13px;text-shadow:none}
+/* คนเยอะหรือจอเตี้ย: ย่อรูป */
+@media(max-height:700px){#app .uno:is(.s7,.s8,.s9,.s10) :is(.face,.face img.char){width:38px;height:38px}.uno:is(.s7,.s8,.s9,.s10) .chair b{font-size:13px}.uno:is(.s7,.s8,.s9,.s10) .chair small{font-size:11px}}
+@media(max-height:520px){#app .upile .card.top{width:52px;height:70px}#app .upile .card.top .num{font-size:32px}.upile .stock{height:58px}#app .uhand .card.uc .num{font-size:28px}}
+@media(max-width:600px){#app .felt.uno{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr)!important;gap:3px}.utop{flex-wrap:wrap}.upile{gap:6px;flex-wrap:wrap}.ustate{flex-direction:row;gap:5px}#app .uno .chair{gap:4px}#app .uno :is(.face,.face img.char){width:34px;height:34px}.uno .chair b{font-size:12px}.uno .chair small{font-size:11px}
+ .uleftside .chair,.urightside .chair{flex-direction:column!important;align-items:flex-start!important}.urightside .chair{align-items:flex-end!important}.uno .chair .info{width:100%}}
+/* จบตา: แถวบนกินเต็มความกว้าง ซ่อนกองกลาง ให้เห็นไพ่ทุกคนกับกล่องฉลองครบ */
+#app .felt.uno.over{grid-template-areas:"top top top" "left mid right"}
+.uno.over .upile{display:none}
+.uno.over .utop>.corner{flex:1 1 0}
+.uno.over .uleft{gap:2px}
+/* จอเล็กและคนเยอะ */
+@media(max-width:600px) and (max-height:600px){
+ .uno:is(.s7,.s8,.s9,.s10) .chair .stats small:not(.fined,.born){display:none}
+ #app .uno:is(.s7,.s8,.s9,.s10) :is(.face,.face img.char){width:28px;height:28px}
+ .uno:is(.s7,.s8,.s9,.s10) .chair{gap:1px}.uno:is(.s7,.s8,.s9,.s10) .chair b{font-size:11px;line-height:1.15}
+ .uno:is(.s7,.s8,.s9,.s10) .backs i{height:11px}.uno:is(.s7,.s8,.s9,.s10) .utop{gap:2px}
+ #app .upile .card.top{width:42px;height:56px}#app .upile .card.top .num{font-size:26px}.upile .stock{height:48px;width:36px}.udir{font-size:20px}.udebt{font-size:16px}
+ #app .uleft .card{width:15px;height:20px;border-width:1px}#app .uleft .card .num{font-size:9px}#app .uleft .card .art{width:80%}
+}
+/* คนเยอะ: แถวบนได้ที่กว้างขึ้น */
+@media(min-width:601px){#app .felt.uno:is(.s7,.s8,.s9,.s10){grid-template-columns:minmax(0,1fr) minmax(0,2.6fr) minmax(0,1fr)}}
+.ucolor+.udir{margin:0}
+/* จบตา: ไพ่ที่เหลือเรียงแถวเดียว บีบเข้าหากันเมื่อที่แคบ */
+.uno .chair .uleft{flex-wrap:nowrap;min-width:0;width:100%}
+#app .uno .uleft .card{flex:0 1 22px;min-width:9px;align-items:flex-start;overflow:hidden}
+@media(max-height:520px){#app .uno.over:is(.s7,.s8,.s9,.s10) :is(.face,.face img.char){width:28px;height:28px}.uno.over:is(.s7,.s8,.s9,.s10) .chair b{font-size:12px;line-height:1.2}#app .uno.over .uleft .card{height:24px}#app .uno.over .party button{padding:3px 14px;font-size:15px}#app .uno.over .party .face,#app .uno.over .party .face img.char{width:40px!important;height:40px!important}}
+@media(max-width:600px) and (max-height:600px){#app .hud .actions button.pick{font-size:12px;padding:3px 0}.uno.over .utop>.corner .chair b{font-size:10px}#app .uno .uleft .card{flex-basis:13px;min-width:5px}#app .uno.over .party .face,#app .uno.over .party .face img.char{display:none}#app .uno.over .party :is(h2){font-size:13px}#app .uno.over .party{padding:3px 6px}}
+/* ภาพลอยระหว่างเคลื่อนไหว: อยู่ชั้นบนสุด แตะทะลุได้ สีหม่นชุดเดียวกับไพ่ ไม่จ้า */
+.fx{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.fx>*{position:absolute;margin:0;will-change:transform,opacity}
+.ucream{--u:#f6ecd9}.ugold{--u:#e6bd5c}
+.fx .card.uc{background:var(--u);color:#fff8e8;border:3px solid #f6ecd9;border-radius:6px;box-shadow:0 0 0 2px var(--k),0 8px 18px #000a;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:600;padding:0}
+.fx .card.uc .num{font-size:inherit;text-shadow:2px 2px 0 var(--k)}.fx .card.uc .art{display:block;width:74%;aspect-ratio:1;line-height:0}.fx .card.uc .art svg{width:100%;height:100%;display:block}
+.fx .fxback{display:block;border-radius:5px;background:#a83f46;box-shadow:inset 0 0 0 2px #f0dcc0,0 0 0 2px var(--k),0 6px 12px #0008}
+.fxdim{display:block;background:#05070d99}
+.fxrays{display:block;border-radius:50%;background:repeating-conic-gradient(var(--u) 0 9deg,#0000 9deg 20deg);-webkit-mask:radial-gradient(circle,#000 25%,#0000 68%);mask:radial-gradient(circle,#000 25%,#0000 68%)}
+.fxrays.uw{background:repeating-conic-gradient(#a8484c 0 9deg,#0000 9deg 20deg,#a87c24 20deg 29deg,#0000 29deg 40deg,#3f7356 40deg 49deg,#0000 49deg 60deg,#426090 60deg 69deg,#0000 69deg 80deg)}
+.fxbit{display:block;background:var(--u);box-shadow:0 0 0 2px var(--k)}.fxbit.uw{--u:#f6ecd9}
+.fxring{display:block;border-radius:50%;border-style:solid;border-color:var(--u)}.fxring.uw{--u:#f6ecd9}
+.fxglow{display:block;box-shadow:inset 0 0 60px 26px var(--u)}
+.fxname{display:grid;place-items:center}
+.fxname span{background:var(--u,#232840);color:#fff8e8;font-size:30px;font-weight:700;line-height:1.35;padding:2px 18px;border-radius:10px;box-shadow:0 0 0 3px #f6ecd9,0 0 0 6px var(--k);text-shadow:2px 2px 0 var(--k);white-space:nowrap}
+.fxname.fxsmall span{font-size:19px;padding:0 10px}
+.fxwho{display:flex;justify-content:center;font-size:19px;color:#fff8e8;text-shadow:2px 0 var(--k),-2px 0 var(--k),0 2px var(--k),0 -2px var(--k);white-space:nowrap}
+.fxwheel{display:block;border-radius:50%;background:conic-gradient(#a8484c 0 25%,#a87c24 0 50%,#3f7356 0 75%,#426090 0);-webkit-mask:radial-gradient(circle,#0000 30%,#000 31%);mask:radial-gradient(circle,#0000 30%,#000 31%)}
+.fxstamp{display:grid;place-items:center;border-radius:50%;background:#b52a33;color:#fff8e8;font-size:38px;font-weight:700;box-shadow:0 0 0 4px #f6ecd9,0 0 0 8px var(--k),0 10px 20px #000a}
+.fxstamp.skip span{display:block;width:58px;height:58px;line-height:0}.fxstamp.skip svg{width:100%;height:100%}
+.fxvortex{display:block;border-radius:50%;background:repeating-conic-gradient(#0000 0 8deg,#e6bd5c 34deg,#fff8e8 40deg,#0000 41deg 60deg);-webkit-mask:radial-gradient(circle,#0000 40%,#000 52%,#000 62%,#0000 70%);mask:radial-gradient(circle,#0000 40%,#000 52%,#000 62%,#0000 70%)}
+.fxvortex.in{background:repeating-conic-gradient(#0000 0 12deg,#5a82b8 50deg,#fff8e8 58deg,#0000 59deg 90deg)}
+.fxstreak{display:block;border-radius:7px;background:linear-gradient(90deg,#e6bd5c33,#e6bd5c 60%,#fff8e8);box-shadow:0 0 12px 3px #e6bd5caa}
+.fxcomet{display:block;background:#fff8e8;clip-path:polygon(0 25%,45% 25%,45% 0,100% 50%,45% 100%,45% 75%,0 75%);filter:drop-shadow(0 0 8px #e6bd5c) drop-shadow(0 0 3px #000)}
+/* ระหว่างเล่นภาพ: ปุ่มเล่นรอ (ปุ่ม ใบเดียว/จับ กดได้เสมอ) กล่องฉลองรอให้ใบสุดท้ายลงก่อน */
+body.fxbusy .uno .hud .actions button:not(.ucall),body.fxbusy .uno .stock{pointer-events:none;filter:grayscale(.6) brightness(.7)}
+body.fxbusy .uno .party{visibility:hidden}
+body.fxbusy .uno.over .upile{display:flex}
+/* ภาพเคลื่อนไหวดัมมี่ */
+.fc0{--u:#4b69c8}.fc1{--u:#b83e46}.fc2{--u:#c2722a}.fc3{--u:#8459b8}.ured{--u:#b52a33}.ugreen{--u:#3f7356}
+.fxcard{display:grid;place-items:center}.fxcard>*{flex:none;margin:0}
+.fxname.fxd span{font-size:clamp(17px,4.4vw,30px)}.fxname.fxd.fxsmall span{font-size:clamp(14px,2.6vw,19px)}.fxname.fxd.fxbig span{font-size:clamp(24px,6vw,42px)}.fxname.ugold span{background:#8a6420}
+.fxchamp{display:grid;place-items:center;line-height:1}.fxchamp img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 6px 0 #0008)}
+.fxchip{display:grid;place-items:center;font-size:26px;line-height:1}.fxfine{font-size:32px}
+body.fxbusy .felt.corners:not(.uno) :is(.hud .actions button,.stock){pointer-events:none;filter:grayscale(.6) brightness(.7)}
+body.fxbusy .felt.corners:not(.uno) .party{visibility:hidden}
+.fxglow.ugold{--u:#e6bd5c55}.fxglow.ured{--u:#b52a3399}
+
+/* หน้าไพ่สีแบบพิกเซล: ตัวไพ่วาดด้วย SVG ทั้งใบ กล่องจึงไม่มีพื้นหรือขอบของตัวเอง */
+#app .card.uc,.fx .card.uc{background:none;border:0;padding:0;border-radius:6px}
+#app .card.uc:not(.sel){box-shadow:none}
+.fx .card.uc{box-shadow:0 8px 18px #0008}
+.card.uc>svg{width:100%;height:100%;display:block;overflow:visible}
+#app .uhand.lap .card.uc{padding:0}#app .uhand.lap .card.uc:not(:last-child) .sym{transform:translateX(-23px) scale(.82);transform-origin:50px 70px}
+/* ไพ่ในมือคงสัดส่วน 5:7 ทุกขนาดจอ: ความสูงมาจากกฎตามจอ ความกว้างคำนวณตาม ไม่ยืดไม่บีบ */
+#app .uhand .card.uc,#app .uhand.lap .card.uc{flex:0 0 auto;width:auto;min-width:0;aspect-ratio:5/7}
+@media(min-width:600px) and (min-height:400px) and (max-height:520px){#app .uhand .card.uc{height:68px}}
+#app .uno .uleft .card.uc>svg{width:22px;height:100%;flex:none}
+@media(max-width:600px) and (max-height:600px){#app .uno .uleft .card.uc>svg{width:15px}}

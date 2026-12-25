@@ -1,0 +1,20 @@
+{
+  "name": "lom-wong",
+  "version": "0.1.0",
+  "description": "ล้อมวง รวมเกมเล่นกับเพื่อน เล่นออนไลน์หรือในวง Wi-Fi เดียวกัน",
+  "private": true,
+  "scripts": {
+    "build": "node build.js",
+    "start": "node dist/lomwong.js",
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^2.0.4",
+    "ws": "^8.23.4"
+  }
+}
