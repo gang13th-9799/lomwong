@@ -74,7 +74,7 @@ if (window.LW_DB && !app_ && mode !== 'offline') {
 const bridge = app_ || online?.bridge;
 // ---------- หน้าเข้าเกมและบัญชี ----------
 const GOOGLE = window.LW_GOOGLE; // ค่าตั้ง Firebase (online.json) ยังไม่มีก็ยังล็อกอินไม่ได้
-const GOOGLE_BONUS = 10000; // ชิปต้อนรับ ให้ครั้งเดียวตอนบัญชีนั้นล็อกอินครั้งแรก
+const GOOGLE_BONUS = 100000; // ชิปต้อนรับ ให้ครั้งเดียวตอนบัญชีนั้นล็อกอินครั้งแรก
 let synced = false, syncTimer = null, busy = false;
 const fire = () => account.firebase(GOOGLE);
 const record = (get) => ({ key: get('lw-key'), me: get('lw-me'), pin: get('lw-pin'), name: get('lw-name'), av: get('lw-av') });
