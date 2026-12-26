@@ -19,9 +19,10 @@ fs.writeFileSync(path.join(__dirname, 'dist/lomwong.html'), html);
 // หน้าเว็บสำหรับ GitHub Pages (เล่นออนไลน์): ใส่ที่อยู่ฐานข้อมูลจาก online.json
 const conf = path.join(__dirname, 'online.json');
 if (fs.existsSync(conf)) {
-  const { db } = JSON.parse(fs.readFileSync(conf, 'utf8'));
+  const { db, google } = JSON.parse(fs.readFileSync(conf, 'utf8'));
   fs.mkdirSync(path.join(__dirname, 'docs'), { recursive: true });
-  fs.writeFileSync(path.join(__dirname, 'docs/index.html'), html.replace('<meta charset="utf-8">', (m) => `${m}<script>window.LW_DB=${JSON.stringify(db)}</script>`));
+  fs.copyFileSync(src('sw.js'), path.join(__dirname, 'docs/sw.js'));
+  fs.writeFileSync(path.join(__dirname, 'docs/index.html'), html.replace('<meta charset="utf-8">', (m) => `${m}<script>window.LW_DB=${JSON.stringify(db)}${google ? `;window.LW_GOOGLE=${JSON.stringify(google)}` : ''}</script>`));
 }
 fs.writeFileSync(src('page.js'), `module.exports=${JSON.stringify(html)}`);
 esbuild.buildSync({

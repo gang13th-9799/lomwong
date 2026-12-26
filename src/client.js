@@ -12,7 +12,17 @@ const GAMES = { dummy: require('./ui/dummy'), cards: require('./ui/cards') };
 window.lwDummy = GAMES.dummy.render; // ให้สคริปต์ทดสอบจัดฉากโต๊ะได้
 
 const app = document.getElementById('app');
-const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const raw = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} } };
+// หน้าเว็บบนอินเทอร์เน็ตมีหน้าเข้าเกม: google, guest, offline แต่ละแบบเก็บตัวละครคนละช่อง ไม่ปนกัน (แอปกับวง Wi-Fi ออฟไลน์อยู่แล้ว)
+const WEB = !!window.LW_DB && !window.LWHost;
+const mode = WEB ? raw.get('lw-mode') || '' : '';
+const uid = raw.get('lw-uid') || '';
+const PERSONAL = [...require('./transfer').KEYS, 'lw-resume', 'lw-tables', 'lw-room', 'lw-seat'];
+const prefix = mode === 'offline' ? 'off:' : mode === 'google' ? `g:${uid}:` : '';
+const slot = (k) => (PERSONAL.includes(k) ? prefix + k : k);
+const store = { get: (k) => raw.get(slot(k)), set: (k, v) => { raw.set(slot(k), v); if (mode === 'google' && ['lw-me', 'lw-pin', 'lw-name', 'lw-av'].includes(k)) syncSoon(); } };
+const account = require('./account');
+const transfer = require('./transfer');
 const { createOnline, rand } = require('./online');
 const sound = require('./ui/sound.js');
 const P = require('./profile');
@@ -53,7 +63,7 @@ let bots = Number(store.get('lw-bots') ?? 1);
 let book = P.createBook(() => store.get('lw-book'), (t) => store.set('lw-book', t));
 // หน้าเว็บบน GitHub Pages: ไม่มีเซิร์ฟเวอร์ ใช้ Firebase ส่งข้อความ เครื่องคนเปิดโต๊ะเป็นตัวกลาง
 let online = null, cloudBook = null;
-if (window.LW_DB && !app_) {
+if (window.LW_DB && !app_ && mode !== 'offline') {
   let table = store.get('lw-table');
   if (!table) store.set('lw-table', (table = rand(20)));
   let secret = store.get('lw-secret');
@@ -62,6 +72,81 @@ if (window.LW_DB && !app_) {
   online.lost(stepDown);
 }
 const bridge = app_ || online?.bridge;
+// ---------- หน้าเข้าเกมและบัญชี ----------
+const GOOGLE = window.LW_GOOGLE; // ค่าตั้ง Firebase (online.json) ยังไม่มีก็ยังล็อกอินไม่ได้
+const GOOGLE_BONUS = 10000; // ชิปต้อนรับ ให้ครั้งเดียวตอนบัญชีนั้นล็อกอินครั้งแรก
+let synced = false, syncTimer = null, busy = false;
+const fire = () => account.firebase(GOOGLE);
+const record = (get) => ({ key: get('lw-key'), me: get('lw-me'), pin: get('lw-pin'), name: get('lw-name'), av: get('lw-av') });
+const revOf = (code) => P.decode(code || '')?.rev ?? -1;
+const fill = (put, data) => { for (const [k, v] of Object.entries(data)) if (v !== null && v !== undefined) put(`lw-${k}`, String(v)); const p = P.decode(data.me || ''); if (p) put('lw-chips', String(p.chips)); };
+// เขียนขึ้นบัญชีหลังอ่านของเดิมแล้วเท่านั้น จะได้ไม่เอาตัวละครเปล่าไปทับ
+function syncSoon() { clearTimeout(syncTimer); if (synced) syncTimer = setTimeout(push, 1500); }
+async function push() {
+  try { const user = await (await fire()).user(); if (user?.uid === uid) await account.cloud(window.LW_DB, user, record(store.get)); } catch {}
+}
+async function startAccount() {
+  if (mode !== 'google' || !GOOGLE) return;
+  try {
+    const user = await (await fire()).user();
+    if (user?.uid !== uid) { raw.set('lw-mode', null); return location.reload(); }
+    const saved = await account.cloud(window.LW_DB, user);
+    // เล่นจากเครื่องอื่นมาแล้วของในบัญชีใหม่กว่า
+    if (saved && revOf(saved.me) > revOf(store.get('lw-me')) && !joinArgs && !local) { fill((k, v) => raw.set(prefix + k, v), saved); return location.reload(); }
+    synced = true; push();
+  } catch { toast('ยังต่อบัญชี Google ไม่ได้ ข้อมูลจะเก็บในเครื่องก่อน'); }
+}
+async function enterAs(next) {
+  if (mode === 'google' && next !== 'google' && GOOGLE) { await push(); try { await (await fire()).signOut(); } catch {} }
+  raw.set('lw-mode', next); location.reload();
+}
+async function enterGoogle() {
+  if (!GOOGLE) return toast('ล็อกอิน Google ยังตั้งค่าไม่เสร็จ เล่นแบบ Guest ไปก่อน');
+  if (busy) return;
+  busy = true;
+  try {
+    const user = await (await fire()).signIn();
+    const put = (k, v) => raw.set(`g:${user.uid}:${k}`, v);
+    const saved = await account.cloud(window.LW_DB, user);
+    if (saved) fill(put, saved);
+    else if (!raw.get(`g:${user.uid}:lw-me`)) {
+      // บัญชีใหม่: ย้ายตัวละคร Guest ในเครื่องนี้เข้าบัญชี (ย้าย ไม่ใช่สำเนา ชิปจะได้ไม่เป็นสองชุด)
+      fill(put, record(raw.get));
+      for (const k of ['lw-key', 'lw-me', 'lw-pin', 'lw-chips']) raw.set(k, null);
+      if (!raw.get(`g:${user.uid}:lw-name`)) put('lw-name', user.name.slice(0, 16));
+      const p = P.decode(raw.get(`g:${user.uid}:lw-me`) || '') || P.fresh(Number(raw.get(`g:${user.uid}:lw-chips`) || Room.START_CHIPS));
+      p.chips += GOOGLE_BONUS; p.rev++;
+      put('lw-me', P.encode(p)); put('lw-chips', String(p.chips));
+      raw.set('lw-welcome', String(GOOGLE_BONUS));
+    }
+    raw.set('lw-uid', user.uid); raw.set('lw-mode', 'google'); location.reload();
+  } catch (e) {
+    busy = false;
+    toast(String(e?.code || '').includes('popup') ? 'หน้าต่างล็อกอินถูกปิด ลองอีกครั้ง หรือเปิดลิงก์ใน Chrome' : 'ล็อกอินไม่ได้ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง');
+  }
+}
+// ย้ายข้อมูลออฟไลน์ไปเครื่องใหม่ (ตอนมีอินเทอร์เน็ต)
+function moveData() {
+  const off = { get: (k) => raw.get(`off:${k}`), set: (k, v) => raw.set(`off:${k}`, v) };
+  const out = h('p', { class: 'movecode', 'aria-live': 'polite' });
+  const code = h('input', { class: 'code', maxlength: 11, placeholder: 'รหัสย้ายเครื่อง', autocapitalize: 'characters' });
+  const box = h('div', { class: 'popup', role: 'dialog', 'aria-label': 'ย้ายข้อมูลออฟไลน์', onclick: (e) => e.target === box && box.remove() },
+    h('div', { class: 'sheet move' }, h('div', { class: 'row' }, h('h2', { class: 'grow' }, 'ย้ายข้อมูลออฟไลน์'), h('button', { onclick: () => box.remove() }, 'ปิด')),
+      h('p', { class: 'sub' }, 'ทั้งสองเครื่องต้องต่ออินเทอร์เน็ต รหัสใช้ได้ครั้งเดียว ภายใน 24 ชั่วโมง'),
+      h('h3', null, 'เครื่องเก่า'),
+      h('button', { class: 'go mvsend', onclick: async (e) => {
+        e.target.disabled = true;
+        try { out.textContent = await transfer.send(window.LW_DB, off.get); } catch { e.target.disabled = false; toast('ส่งไม่ได้ เช็กอินเทอร์เน็ตแล้วลองอีกครั้ง'); }
+      } }, 'ขอรหัสย้ายเครื่อง'), out,
+      h('h3', null, 'เครื่องใหม่ (ข้อมูลออฟไลน์เดิมในเครื่องนี้จะถูกแทนที่)'), code,
+      h('button', { class: 'mvrecv', onclick: async () => {
+        if (!code.value.trim()) return toast('ใส่รหัสก่อน');
+        try { await transfer.receive(window.LW_DB, code.value, off.set); raw.set('lw-mode', 'offline'); location.reload(); }
+        catch { toast('รับข้อมูลไม่ได้ เช็กรหัสและอินเทอร์เน็ตอีกครั้ง'); }
+      } }, 'รับข้อมูลเข้าเครื่องนี้')));
+  document.querySelector('.popup')?.remove();
+  document.body.append(box);
+}
 const loadCloudBook = () => (cloudBook ||= online.loadBook().then((text) => {
   book = P.createBook(() => text, online.saveBook);
 }, () => { cloudBook = null; }));
@@ -192,7 +277,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) keepN
 async function resume() {
   const me = json('lw-resume'), kept = json('lw-tables');
   const invite = new URLSearchParams(location.search).get('r');
-  if (!me || !bridge || Date.now() - me.at > KEEP_MS || (invite && invite !== me.code)) return;
+  if ((WEB && !mode) || !me || !bridge || Date.now() - me.at > KEEP_MS || (invite && invite !== me.code)) return;
   const table = kept?.rooms.find((r) => r.code === me.code);
   if (online && me.guest) return void (connect(me.args));
   if (!table) return;
@@ -358,11 +443,28 @@ const myFace = (value, taken, pick, job) => h('button', { class: 'avatar', 'aria
 const hashed = menu.list.find((g) => g.ready && location.hash === `#${g.id}`);
 if (hashed) gameId = hashed.id;
 if (new URLSearchParams(location.search).get('r') || hashed) screen = 'home';
+const afterEntry = screen;
+if (WEB && !mode) screen = 'entry';
+const MODE_NAME = { google: 'Google', guest: 'Guest', offline: 'ออฟไลน์' };
+const modeButton = () => (WEB ? h('button', { class: 'modebtn', 'aria-label': 'เปลี่ยนวิธีเข้าเกม', onclick: () => { screen = 'entry'; draw(); } }, MODE_NAME[mode]) : null);
+function entry() {
+  const way = (ico, title, sub, go, main) => h('button', { class: `way ${main ? 'go' : ''}`, 'aria-label': title, onclick: go }, icon(ico), h('span', null, h('b', null, title), h('small', null, sub)));
+  const pick = (next) => () => { if (mode !== next) return enterAs(next); screen = afterEntry; draw(); };
+  return [
+    scene(), h('div', { class: 'corner-btns' }, mode ? h('button', { class: 'tohome', onclick: () => { screen = 'games'; draw(); } }, icon('back'), 'ย้อนกลับ') : null, fullButton()),
+    h('div', { class: 'homebox' }, h('h1', null, 'ล้อมวง'),
+      way('me', 'เข้าด้วย Google', `ครั้งแรกรับ ${num(GOOGLE_BONUS)} ชิป ตัวละครตามไปทุกเครื่อง`, mode === 'google' ? pick('google') : enterGoogle, true),
+      way('door', 'เข้าแบบ Guest', 'เล่นออนไลน์ได้เลย ข้อมูลอยู่ในเครื่องนี้', pick('guest')),
+      way('bot', 'เล่นออฟไลน์', 'ไม่ใช้เน็ต ข้อมูลแยกจากออนไลน์', pick('offline')),
+      h('button', { class: 'movelink', onclick: moveData }, 'ย้ายข้อมูลออฟไลน์ไปเครื่องใหม่')),
+  ];
+}
 function games() {
   const pick = (g) => { if (!g.ready) return toast(`${g.name} ยังทำไม่เสร็จ รอเล่นเร็วๆ นี้`); gameId = g.id; store.set('lw-game', g.id); screen = 'home'; draw(); loadInfo(); };
-  return [h('header', { class: 'bar gamesbar' }, h('h1', null, 'ล้อมวง'), h('span', { class: 'ask' }, 'เลือกเกมที่จะเล่น'), coinButton(), cupButton(), meButton(), fullButton()), menu.deskSign(() => openCounter()), menu.posters(pick)];
+  return [h('header', { class: 'bar gamesbar' }, h('h1', null, 'ล้อมวง'), h('span', { class: 'ask' }, 'เลือกเกมที่จะเล่น'), modeButton(), coinButton(), cupButton(), meButton(), fullButton()), menu.deskSign(() => openCounter()), menu.posters(pick)];
 }
 function home() {
+  if (screen === 'entry') return entry();
   if (screen === 'games') return games();
   if (screen === 'pass') {
     const dummy = gameId === 'dummy', max = Room.GAMES[gameId].max || 10;
@@ -517,7 +619,7 @@ function draw() {
   const typing = document.activeElement?.tagName === 'INPUT' ? document.activeElement.placeholder : null;
   let out;
   if (local) out = localScreen();
-  else if (!st) out = home();
+  else if (!st || screen === 'entry') out = home();
   else if (!st.game) out = lobby();
   else {
     const ui = GAMES[st.gameId];
@@ -547,7 +649,10 @@ setInterval(() => {
 window.addEventListener('beforeunload', (e) => { if (local?.room.game) e.preventDefault(); });
 draw();
 loadInfo();
-resume();
+resume().finally(startAccount);
+if (raw.get('lw-welcome')) { toast(`รับชิปโบนัส ${num(Number(raw.get('lw-welcome')))} ชิปแล้ว`); raw.set('lw-welcome', null); }
+// เก็บหน้าเกมไว้ในเครื่อง เปิดเล่นออฟไลน์ได้แม้ไม่มีอินเทอร์เน็ต
+if (WEB && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});
 setInterval(async () => {
   if (lostAt && st) draw(); // ปุ่มรับโต๊ะอาจเพิ่งกดได้
   if (!st && !local && ['home', 'home2', 'join'].includes(screen)) loadInfo();
