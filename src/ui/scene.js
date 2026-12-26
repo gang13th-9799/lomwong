@@ -24,5 +24,5 @@ module.exports = function scene() {
     + r(56, 92, 6, 4, '#1b1a26') + r(57, 92, 4, 3, '#e6bd5c') + r(104, 92, 6, 4, '#1b1a26') + r(105, 92, 4, 3, '#e6bd5c');
   const svg = (inner, cls) => { const e = h('div', { class: cls }); e.innerHTML = `<svg viewBox="0 0 160 120" shape-rendering="crispEdges" preserveAspectRatio="xMidYMax slice">${inner}</svg>`; return e; };
   const who = [['jobs', 'chef', 6], ['chars', 'female01', 31], ['jobs', 'office', 41], ['chars', 'male03', 67]];
-  return h('div', { class: 'scene', 'aria-hidden': 'true' }, svg(o, 'bg'), h('div', { class: 'crew' }, who.map(([k, n, x]) => h('img', { class: k === 'jobs' ? 'w4' : 'w3', style: `left:${x}%`, src: (k === 'jobs' ? jobs : chars)[n], alt: '' }))), svg(t + cards, 'fg'));
+  return h('div', { class: 'scene', 'aria-hidden': 'true' }, svg(o, 'bg'), svg(o, 'bg bg2'), h('div', { class: 'crew' }, who.map(([k, n, x]) => h('img', { class: k === 'jobs' ? 'w4' : 'w3', style: `left:${x}%`, src: (k === 'jobs' ? jobs : chars)[n], alt: '' }))), svg(t + cards, 'fg'));
 };

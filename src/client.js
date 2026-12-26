@@ -25,7 +25,7 @@ const onServer = location.protocol.startsWith('http') && !window.LW_DB;
 const app_ = window.LWHost; // มีเฉพาะในแอป Android: เครื่องนี้เป็นตัวกลางให้เพื่อน
 
 let st = null, ws = null, info = window.LWHost ? { lan: true, rooms: [] } : null, local = null, screen = 'games', joinArgs = null;
-let myName = store.get('lw-name') || '';
+let myName = store.get('lw-name') || '', codeText = null;
 let names = JSON.parse(store.get('lw-names') || '[""]');
 const saved = store.get('lw-av');
 let av = isPhoto(saved) ? saved : saved === null ? charIds[0] : Number(saved);
@@ -303,7 +303,7 @@ function connect(args) {
 }
 function leave() {
   store.set('lw-resume', ''); lostAt = 0;
-  const sock = ws; ws = null; joinArgs = null; st = null; local?.room.destroy(); local = null; screen = 'home';
+  const sock = ws; ws = null; joinArgs = null; st = null; local?.room.destroy(); local = null; screen = 'home2';
   store.set('lw-room', ''); sock?.close(); draw(); loadInfo(); // วาดหน้าแรกทันที รายการโต๊ะค่อยตามมา
 }
 const send = (m) => ws?.readyState === 1 && ws.send(JSON.stringify(m));
@@ -395,22 +395,35 @@ function home() {
       h('div', { class: 'row wide' }, h('button', { onclick: () => { screen = 'home'; draw(); } }, 'กลับ'),
         h('button', { class: 'go grow', onclick: () => { if (broke()) return; store.set('lw-names', JSON.stringify(names)); store.set('lw-bots', bots); store.set('lw-avs', JSON.stringify(avs)); startLocal(names.map((n, i) => n.trim() || (names.length > 1 ? `คนที่ ${i + 1}` : 'คุณ'))); } }, 'เริ่มเกม')))];
   }
-  const invite = new URLSearchParams(location.search).get('r');
-  const code = h('input', { inputmode: 'numeric', maxlength: 4, placeholder: 'รหัสโต๊ะ 4 หลัก', value: invite || store.get('lw-room') || '' });
+  // เพื่อนที่สแกน QR หรือเปิดลิงก์เชิญ ไปหน้าเข้าโต๊ะเลย ไม่ต้องเลือกอะไร
+  const invite = new URLSearchParams(location.search).get('r'), net = (onServer || bridge) && info;
+  const joining = net && (screen === 'join' || (invite && screen !== 'home2'));
+  const back = () => { screen = joining ? 'home2' : 'games'; draw(); };
+  // ทางเลือกหลัก: ไอคอน ชื่อ และคำอธิบายสั้นๆ ว่าใช้ตอนไหน
+  const way = (ico, title, sub, go, main) => h('button', { class: `way ${main ? 'go' : ''}`, 'aria-label': title, onclick: go }, icon(ico), h('span', null, h('b', null, title), h('small', null, sub)));
+  const named = (go) => { if (net && !myName.trim()) { toast('ใส่ชื่อก่อน'); app.querySelector('.who1 input')?.focus(); return; } go(); };
+  const me = net ? h('div', { class: 'who1' }, myFace(av, [], pickMine, mine().eq.job),
+    h('label', null, h('small', null, 'ชื่อของคุณ (แตะรูปเพื่อเปลี่ยนรูป)'), h('input', { value: myName, maxlength: 16, placeholder: 'ชื่อของคุณ', oninput: (e) => { myName = e.target.value; } }))) : null;
+  const rooms = net ? info.rooms : [];
+  const ways = () => [
+    net ? way('plus', 'เปิดโต๊ะใหม่', 'สร้างโต๊ะ แล้วชวนเพื่อนสแกนเข้ามา', () => named(() => join('')), true) : null,
+    net ? way('door', 'เข้าโต๊ะเพื่อน', rooms.length ? `มี ${rooms.length} โต๊ะเปิดรออยู่` : 'ใช้รหัส 4 หลักจากเพื่อน', () => { screen = 'join'; draw(); }) : null,
+    way('bot', 'เล่นกับบอท', 'เล่นคนเดียว หรือผลัดกันเล่นเครื่องเดียว', () => { screen = 'pass'; draw(); }, !net),
+  ];
+  const enter = () => {
+    const code = h('input', { class: 'code', inputmode: 'numeric', maxlength: 4, placeholder: 'รหัสโต๊ะ 4 หลัก', value: codeText ?? invite ?? store.get('lw-room') ?? '', oninput: (e) => { codeText = e.target.value; } });
+    return [
+      h('label', { class: 'codebox' }, h('small', null, 'รหัสโต๊ะ 4 หลัก (ดูได้จากจอเพื่อนที่เปิดโต๊ะ)'), code),
+      h('button', { class: 'go', onclick: () => named(() => (code.value.trim() ? join(code.value.trim()) : (toast('ใส่รหัสโต๊ะก่อน'), code.focus()))) }, 'เข้าโต๊ะ'),
+      rooms.length ? h('div', { class: 'list' }, h('small', null, 'หรือแตะโต๊ะที่เปิดอยู่'),
+        rooms.map((r) => h('button', { class: 'way', disabled: r.need > purse(), onclick: () => named(() => join(r.code)) }, icon('door'), h('span', null, h('b', null, `โต๊ะของ ${r.host || '?'}`),
+          h('small', null, `${GAMES[r.game].name}, ${r.count} คน, รหัส ${r.code}${r.need ? `, ต้องมีชิป ${num(r.need)}` : ''}`))))) : null,
+    ];
+  };
   return [
-    scene(), h('div', { class: 'corner-btns' }, menu.backButton(() => { screen = 'games'; draw(); }), fullButton()), h('div', { class: 'homebox' }, h('h1', null, GAMES[gameId].name),
-    h('p', { class: 'sub' }, 'เกมเล่นกับเพื่อน ไม่ต้องใช้อินเทอร์เน็ต'),
-    (onServer || bridge) && info ? [
-      h('input', { value: myName, maxlength: 16, placeholder: 'ชื่อของคุณ', oninput: (e) => { myName = e.target.value; } }),
-      h('div', { class: 'row' }, myFace(av, [], pickMine, mine().eq.job), h('span', { class: 'sub' }, 'แตะรูปเพื่อเลือกรูปของคุณ')),
-      h('button', { class: 'go', onclick: () => join('') }, 'เปิดโต๊ะใหม่'),
-      h('div', { class: 'row' }, h('div', { class: 'grow' }, code), h('button', { onclick: () => code.value && join(code.value) }, 'เข้าโต๊ะ')),
-      info?.rooms.length ? h('div', { class: 'list' }, h('h2', null, 'โต๊ะที่เปิดอยู่'),
-        info.rooms.map((r) => h('button', { disabled: r.need > purse(), onclick: () => join(r.code) }, `โต๊ะ ${r.code} ของ ${r.host || '?'} (${GAMES[r.game].name}, ${r.count} คน${r.need ? `, ${r.game === 'dummy' ? '1K' : '1 หน่วย'} = ${num(r.rate)} ชิป, ต้องมี ${num(r.need)}` : ''})`))) : null,
-    ] : null,
-    h('button', { class: (onServer || bridge) && info ? '' : 'go', onclick: () => { screen = 'pass'; draw(); } }, 'เล่นกับบอท หรือส่งเครื่องต่อกัน'),
-    h('div', { class: 'row two' }, h('button', { onclick: openProfile }, `👤 ตัวละคร (เลเวล ${P.level(mine().exp).lv})`), h('button', { onclick: () => openCounter() }, '🪙 เคาน์เตอร์'), cupButton()),
-    info?.apk ? h('a', { href: '/lomwong.apk', class: 'sub' }, 'ติดตั้งแอปลงเครื่องนี้ (Android)') : null),
+    scene(), h('div', { class: 'corner-btns' }, joining ? h('button', { class: 'tohome', onclick: back }, icon('back'), 'ย้อนกลับ') : menu.backButton(back), fullButton()),
+    h('div', { class: 'homebox' }, h('h1', null, joining ? 'เข้าโต๊ะเพื่อน' : GAMES[gameId].name), me, joining ? enter() : ways(),
+      info?.apk ? h('a', { href: '/lomwong.apk', class: 'sub' }, 'ติดตั้งแอปลงเครื่องนี้ (Android)') : null),
   ];
 }
 
@@ -537,7 +550,7 @@ loadInfo();
 resume();
 setInterval(async () => {
   if (lostAt && st) draw(); // ปุ่มรับโต๊ะอาจเพิ่งกดได้
-  if (!st && !local && screen === 'home') loadInfo();
+  if (!st && !local && ['home', 'home2', 'join'].includes(screen)) loadInfo();
   if (st && !st.game && (onServer || app_)) {
     try { const next = app_ ? { ...info, url: app_.url() || null } : await (await fetch('/info')).json(); if (next.url !== info?.url) { info = next; draw(); } } catch {}
   }

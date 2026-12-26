@@ -13,6 +13,9 @@ const M = {
   coin: ['   kkkkkk   ', '  krrwwrrk  ', ' krrrwwrrrk ', 'krrwwwwwwrrk', 'krrwrrrrwrrk', 'kwwwrrrrwwwk', 'kwwwrrrrwwwk', 'krrwrrrrwrrk', 'krrwwwwwwrrk', ' krrrwwrrrk ', '  krrwwrrk  ', '   kkkkkk   '], // ชิปขาวแดง
   full: ['wwww    wwww', 'wwww    wwww', 'ww        ww', 'ww        ww', '            ', '            ', '            ', '            ', 'ww        ww', 'ww        ww', 'wwww    wwww', 'wwww    wwww'],
   unfull: ['   ww  ww   ', '   ww  ww   ', '   ww  ww   ', 'wwwww  wwwww', 'wwww    wwww', '            ', '            ', 'wwww    wwww', 'wwwww  wwwww', '   ww  ww   ', '   ww  ww   ', '   ww  ww   '],
+  plus: ['  kkkkkkkk  ', ' kbbbbbbbbk ', 'kbnnnnnnnnbk', 'kbnnnwwnnnbk', 'kbnnnwwnnnbk', 'kbnwwwwwwnbk', 'kbnwwwwwwnbk', 'kbnnnwwnnnbk', 'kbnnnwwnnnbk', 'kbnnnnnnnnbk', ' kbbbbbbbbk ', '  kkkkkkkk  '],
+  door: ['  kkkkkkkk  ', '  kBBBBBBk  ', '  kBbbbbBk  ', '  kBbbbbBk  ', '  kBbbbbBk  ', '  kBbbbbBk  ', '  kBbbbgBk  ', '  kBbbbgBk  ', '  kBbbbbBk  ', '  kBbbbbBk  ', '  kBbbbbBk  ', ' kkkkkkkkkk '],
+  bot: ['     kk     ', '     rr     ', '     kk     ', ' kkkkkkkkkk ', ' kllllllllk ', 'kklwwllwwlkk', 'sklwkllwklks', 'kkllllllllkk', ' klkkkkkklk ', ' klkwkwkklk ', ' kllllllllk ', ' kkkkkkkkkk '],
   back: ['            ', '     kk     ', '    kwk     ', '   kwwkkkkk ', '  kwwwwwwwk ', ' kwwwwwwwwk ', '  kwwwwwwwk ', '   kwwkkkkk ', '    kwk     ', '     kk     ', '            ', '            '],
 };
 module.exports = function icon(name) {
