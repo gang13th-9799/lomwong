@@ -449,6 +449,8 @@ const MODE_NAME = { google: 'Google', guest: 'Guest', offline: 'ออฟไล�
 const modeButton = () => (WEB ? h('button', { class: 'modebtn', 'aria-label': 'เปลี่ยนวิธีเข้าเกม', onclick: () => { screen = 'entry'; draw(); } }, MODE_NAME[mode]) : null);
 function entry() {
   const way = (ico, title, sub, go, main) => h('button', { class: `way ${main ? 'go' : ''}`, 'aria-label': title, onclick: go }, icon(ico), h('span', null, h('b', null, title), h('small', null, sub)));
+  // โหลดตัวล็อกอินรอไว้ กดแล้วหน้าต่าง Google จะเด้งทันที ไม่โดนเบราว์เซอร์บล็อก
+  if (GOOGLE && navigator.onLine) fire().catch(() => {});
   const pick = (next) => () => { if (mode !== next) return enterAs(next); screen = afterEntry; draw(); };
   return [
     scene(), h('div', { class: 'corner-btns' }, mode ? h('button', { class: 'tohome', onclick: () => { screen = 'games'; draw(); } }, icon('back'), 'ย้อนกลับ') : null, fullButton()),
